@@ -28,38 +28,48 @@ public class InventoryService {
     }
 
     private List<CanonicalProductDTO> fetchProviderA() {
-        ProvidersDTO.FakeStoreProduct[] products = restTemplate.getForObject(URL_A, ProvidersDTO.FakeStoreProduct[].class);
+        try {
 
-        if (products == null) return List.of();
+            ProvidersDTO.FakeStoreProduct[] products = restTemplate.getForObject(URL_A, ProvidersDTO.FakeStoreProduct[].class);
+            if (products == null) return List.of();
 
-        return Arrays.stream(products).map(p -> {
-            auditLog.warn("ProviderA: Product ID {} has no stock data. Setting default to 0.", p.id());
+            return Arrays.stream(products).map(p -> {
+                auditLog.warn("ProviderA: Product ID {} has no stock data. Setting default to 0.", p.id());
 
-            return new CanonicalProductDTO(
-                    "P1_" + p.id(), // ID Único
-                    p.title(),
-                    p.price(),
-                    p.rating() != null ? p.rating().rate() : 0.0, // Normalización de Rating
-                    0, // Stock por defecto
-                    "ProviderA"
-            );
-        }).toList();
+                return new CanonicalProductDTO(
+                        "P1_" + p.id(),
+                        p.title(),
+                        p.price(),
+                        p.rating() != null ? p.rating().rate() : 0.0,
+                        0,
+                        "ProviderA"
+                );
+            }).toList();
+        } catch (Exception e) {
+            auditLog.error("Error fetching data from Provider A: {}", e.getMessage());
+            return List.of();
+        }
     }
 
     private List<CanonicalProductDTO> fetchProviderB() {
-        ProvidersDTO.DummyJsonResponse response = restTemplate.getForObject(URL_B, ProvidersDTO.DummyJsonResponse.class);
+        try{
 
-        if (response == null || response.products() == null) return List.of();
+            ProvidersDTO.DummyJsonResponse response = restTemplate.getForObject(URL_B, ProvidersDTO.DummyJsonResponse.class);
+            if (response == null || response.products() == null) return List.of();
 
-        return response.products().stream().map(p ->
-                new CanonicalProductDTO(
-                        "P2_" + p.id(),
-                        p.title(),
-                        p.price(),
-                        p.rating(),
-                        p.stock(),
-                        "ProviderB"
-                )
-        ).toList();
+            return response.products().stream().map(p ->
+                    new CanonicalProductDTO(
+                            "P2_" + p.id(),
+                            p.title(),
+                            p.price(),
+                            p.rating(),
+                            p.stock(),
+                            "ProviderB"
+                    )
+            ).toList();
+        } catch (Exception e) {
+            auditLog.error("Error fetching data from Provider B: {}", e.getMessage());
+            return List.of();
+        }
     }
 }
